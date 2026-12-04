@@ -1,0 +1,32 @@
+import { deck, Frame, Row, Step, Sub, Card } from '@kit';
+import { ORANGE, Title, Label, Glyph } from '@kit/orange';
+
+// Ta présentation. Avant de la modifier, lis AGENTS.md et docs/ (styles, logique de slide).
+// Chaque slide = une idée entière. Les phrases vont dans `notes`, pas sur la slide.
+export default deck({
+  title: '__TITLE__',
+  number: __NUMBER__,
+  folder: 'Mes présentations',
+  theme: ORANGE,
+  slides: [
+    {
+      id: 'titre',
+      title: 'Titre',
+      steps: 1,
+      notes: `Ce que tu dis sur cette slide, en phrases complètes.
+Clic : ce que tu dis quand la deuxième étape apparaît.`,
+      Component: () => (
+        <Frame gap={40}>
+          <Label>ton sujet</Label>
+          <Title size={150}>__TITLE__</Title>
+          <Step at={1}>
+            <Row gap={24}>
+              <Card style={{ padding: '28px 40px' }}><Row gap={18}><Glyph n="idea" s={44} c="var(--blue)" /><Sub>Une idée</Sub></Row></Card>
+              <Card style={{ padding: '28px 40px' }}><Row gap={18}><Glyph n="pen" s={44} c="var(--blue)" /><Sub>Dessine dessus</Sub></Row></Card>
+            </Row>
+          </Step>
+        </Frame>
+      ),
+    },
+  ],
+});
