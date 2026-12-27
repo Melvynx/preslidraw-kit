@@ -9,10 +9,10 @@ Avant d’écrire ou de modifier un deck, lis aussi :
 
 Les skills dans `.claude/skills/` déroulent les tâches courantes : `setup` (première installation), `creer-presentation`, `corriger-retours`, `verifier-deck`, `creer-un-style`.
 
-## Lancer, sauvegarder, mettre à jour
+## Installation et sauvegarde
 
-- **Lancer** (« lance preslidraw ») : si `curl -s -o /dev/null -w '%{http_code}' http://localhost:4810` ne répond pas `200`, lance `npm run dev` en arrière-plan dans ce dossier (`npm install` d’abord si `node_modules` manque), attends le `200`, puis donne http://localhost:4810.
-- **Sauvegarder** (« sauvegarde mes présentations ») : `git add -A && git commit -m "<ce qui a changé>"`, puis `git push origin HEAD`. `origin` est le repo privé de l’élève. Ne pousse jamais vers le remote `melvyn`.
+Réutilise le serveur sur 4810. Installe les dépendances manquantes et vérifie le HTTP 200 avant de partager http://localhost:4810. Sur le Mac de Melvyn, passe par Portly. Sur demande de sauvegarde, valide les changements concernés et pousse uniquement sur le dépôt privé `origin`, jamais vers `melvyn`.
+
 - **Mettre à jour** (« mets preslidraw à jour ») : sauvegarde d’abord, puis `git pull --no-rebase melvyn main`. Les mises à jour de Melvyn touchent l’app, les docs, les skills et les decks d’exemple, jamais les decks de l’élève. En cas de conflit, garde la version de l’élève pour ses decks et celle de Melvyn pour le reste, puis `npm install` et `npm run typecheck`.
 - Pas encore de remote `melvyn` (installation faite avant ce skill) : suis l’étape 3 du skill `setup`.
 
@@ -20,51 +20,9 @@ Les skills dans `.claude/skills/` déroulent les tâches courantes : `setup` (pr
 
 Style Vercel + Geist, clair et sombre (System / Light / Dark dans le menu ⋯). Les pièces partagées sont dans `src/ui.tsx` (`IconButton`, `Modal`, `Menu`…), les couleurs de l’app dans les variables `--ui-*` de `src/styles.css` : elles ne touchent jamais les slides, qui gardent leur thème. Barre du haut d’un deck : 3 boutons icône au plus (Grid, Feedback, ⋯) puis Present ; une nouvelle action va dans le menu ⋯.
 
-## Où sont les choses
+## Decks
 
-```
-projects/<NN-slug>/deck.tsx    un deck par projet (écrit par l’IA)
-projects/<NN-slug>/TRAME.md    le plan validé avant d’écrire le deck
-projects/<NN-slug>/assets/     images du deck, servies à /projects/<NN-slug>/assets/<fichier>
-projects/<NN-slug>/board.json  couche dessinée (écrite par l’app : dessins, textes, commentaires, slides vides)
-projects/01..03-exemple-*      trois decks d’exemple, un par style : à lire, à copier, ne pas les modifier
-src/kit/                       l’API des slides, importée avec `@kit` et `@kit/orange`
-src/deck-template.tsx.txt      le modèle copié pour chaque nouveau projet
-public/logos/*.svg             vrais logos (ne jamais les redessiner)
-scripts/ctl.mjs                télécommande de la présentation ouverte (npm run ctl -- ...)
-```
-
-Créer un projet : bouton « New project » sur l’accueil, ou `POST http://localhost:4810/api/projects {"title": "..."}`. La réponse donne le slug `NN-slug`. Le dossier est copié depuis `src/deck-template.tsx.txt` (style orange).
-
-## Écrire un deck
-
-```tsx
-import { deck, Frame, Row, Step, Card, Sub } from '@kit';
-import { ORANGE, Title, Label, Glyph } from '@kit/orange';
-
-export default deck({
-  title: 'Mon sujet',
-  number: 4,
-  folder: 'Mes présentations',
-  theme: ORANGE,
-  slides: [
-    {
-      id: 'titre',            // stable : les dessins et commentaires de board.json y sont rattachés, ne jamais le renommer
-      title: 'Titre',         // unique, affiché dans la grille
-      steps: 1,               // nombre de clics sur cette slide (0 = tout visible d’un coup)
-      notes: `Ce que je dis.
-Clic : ce que je dis quand l’étape 1 apparaît.`,
-      bg: 'paper',            // 'paper' | 'ink' | 'blue'
-      Component: () => (
-        <Frame gap={40}>
-          <Title size={150}>Mon sujet</Title>
-          <Step at={1}><Card><Sub>La suite</Sub></Card></Step>
-        </Frame>
-      ),
-    },
-  ],
-});
-```
+Crée le projet depuis « New project » ou `POST /api/projects` avec le titre. Le modèle orange vient de `src/deck-template.tsx.txt`. Modifie `projects/<NN-slug>/deck.tsx` en place. Range les images dans `assets/`. Consulte `src/kit/` et `projects/01-exemple-orange` pour les composants `@kit` et `@kit/orange`. Les identifiants de slides doivent rester stables pour préserver les annotations.
 
 La slide fait toujours **1920×1080**. Toutes les coordonnées sont en pixels de slide.
 
@@ -75,40 +33,6 @@ La slide fait toujours **1920×1080**. Toutes les coordonnées sont en pixels de
 - `<Stagger at={k} gap={0.07}>` : ses enfants arrivent l’un après l’autre.
 - Prennent aussi `at` : `Arrow`, `Check`, `Cross`, `Counter`, `Typed`, `Accent`, `Strike`, `LineChart`.
 - Animation sur mesure : `useVisible(at)` renvoie `{ visible, instant }`. Si `instant` est vrai (retour en arrière, vue grille), affiche l’état final sans animer.
-
-### Le kit de base (`@kit`)
-
-| Groupe | Composants |
-|---|---|
-| Mise en page | `Frame` (slide entière, flex centré ; `row`, `gap`, `pad`), `Abs` (x, y, `center`), `Row`, `Col` |
-| Texte | `Big` (168), `Title` (92), `Sub`, `Small`, `Mono`, `Accent` (bloc de couleur), `Strike` |
-| Surfaces | `Card` (`tone` sheet / ink / blue / tint), `Chip`, `Logo` (`src="claude"` → /logos/claude.svg), `Img` |
-| Marques | `Arrow` (from / to en px, `curve`), `Check`, `Cross` |
-| Vivant | `Counter`, `Typed`, `Terminal`, `Tweet`, `LineChart` |
-| Jetons | `C` (couleurs), `SPRING`, `SPRING_FAST`, `OUT`, `EASE_OUT`, `W`, `H`, `HAND` (thème dessiné) |
-
-### Le kit orange (`@kit/orange`)
-
-| Composant | Rôle |
-|---|---|
-| `ORANGE` | le thème complet (polices Oswald + Inter, couleurs) à mettre dans `theme:` |
-| `Title`, `Label` | titre Oswald majuscule ; petit label doré « / … » |
-| `Glyph n="brain"`, `IconTile n="brain"` | icône Phosphor duotone (nom court ou n’importe quel nom de https://phosphoricons.com, ex. `Rocket`), seule ou dans une tuile |
-| `Stage w h` + `At x y` | une scène où on place les éléments en absolu (centrés sur x, y) |
-| `Wire from to at until w h` | flèche qui se dessine au clic `at` et s’efface à `until` |
-| `Focus at until` | contour orange autour de ce dont on parle (dans un parent `position: relative`) |
-| `Glide boxes` | un seul contour qui glisse d’une zone à l’autre |
-| `Dim at` | grise ses enfants à partir du clic `at` (ce qui est déjà expliqué) |
-| `Beats items` | légende numérotée qui change à chaque clic, toujours au même endroit |
-| `Num`, `Stamp`, `Chip` | pastille numérotée, mot-clé posé sur un schéma, puce |
-| `MiniChat`, `Bubble`, `BubbleAt` | petite conversation avec une IA |
-| `ToolCall` | appel d’outil façon Claude Code |
-| `Code`, `L`, `H` | bloc de code, ligne, ligne surlignée |
-| `FileCard`, `TreeRow`, `PromptCard` | fichier, arborescence, carte « prompt à copier » |
-
-Le deck `projects/01-exemple-orange` utilise presque tout : c’est la meilleure référence.
-
-Tu peux écrire des petits composants en haut de `deck.tsx` quand une forme revient plusieurs fois.
 
 ## Les règles qui ne bougent pas
 
@@ -143,7 +67,6 @@ Les commentaires vivent dans board.json : `slides[<id>].comments = [{ id, text, 
 - `P` ou `F` présenter, `G` grille, `N` notes, `C` feedback, `?` tous les raccourcis.
 - ⇧N ouvre la vue présentateur dans un autre onglet (notes, chrono, slides suivantes), pour le deuxième écran. Ce qu’on y dessine s’affiche en direct sur l’autre onglet.
 - La barre d’outils de dessin apparaît quand la souris touche le bord gauche.
-
 ## Télécommande
 
 ```bash
